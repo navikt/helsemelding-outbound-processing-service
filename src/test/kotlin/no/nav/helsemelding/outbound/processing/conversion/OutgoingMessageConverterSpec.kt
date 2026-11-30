@@ -78,7 +78,7 @@ class OutgoingMessageConverterSpec : StringSpec(
             metadata.receiverHerIds shouldBe listOf(701)
         }
 
-        "should use the office HER ID when the practitioner has none" {
+        "should use the office HER ID when the provider has none" {
             val info = messageInfo.copy(provider = messageInfo.provider.copy(herId = null))
             val converted = convert(info, ediOfficeSystems = listOf("Webmed")).shouldBeRight()
             val metadata = MsgHeadMessageConverter().extractMetadata(converted.xml).shouldBeRight()
