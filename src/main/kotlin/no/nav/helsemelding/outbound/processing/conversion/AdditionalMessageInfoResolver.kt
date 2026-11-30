@@ -6,7 +6,6 @@ import arrow.core.raise.ensureNotNull
 import arrow.core.raise.withError
 import no.nav.helsemelding.jsonschema.core.model.OutgoingDialogMessage
 import no.nav.helsemelding.messageconverter.error.AdditionalMessageInfoError
-import no.nav.helsemelding.messageconverter.msghead.model.AdditionalMessageInfo
 import no.nav.helsemelding.messageconverter.msghead.model.Employee
 import no.nav.helsemelding.messageconverter.msghead.model.Personident
 import no.nav.helsemelding.messageconverter.msghead.model.provider.Provider
@@ -16,15 +15,17 @@ import no.nav.helsemelding.outbound.processing.config.ProviderHerIdOverride
 import kotlin.uuid.Uuid
 
 interface AdditionalMessageInfoResolver {
-    suspend fun resolve(dialogMessage: OutgoingDialogMessage): Either<OutgoingMessageError, AdditionalMessageInfo>
+    suspend fun resolve(dialogMessage: OutgoingDialogMessage): Either<OutgoingMessageError, ResolvedMessageInfo>
 }
+
+data class ResolvedMessageInfo(val provider: Provider, val employee: Employee)
 
 class HttpAdditionalMessageInfoResolver(
     private val pdlClient: PdlClient,
     private val providerRegistryClient: ProviderRegistryClient,
     private val providerHerIdOverride: ProviderHerIdOverride
 ) : AdditionalMessageInfoResolver {
-    override suspend fun resolve(dialogMessage: OutgoingDialogMessage): Either<OutgoingMessageError, AdditionalMessageInfo> =
+    override suspend fun resolve(dialogMessage: OutgoingDialogMessage): Either<OutgoingMessageError, ResolvedMessageInfo> =
         either {
             val providerId = dialogMessage.providerUuid().bind()
             val provider = withError(OutgoingMessageError::Client) {
@@ -48,7 +49,7 @@ class HttpAdditionalMessageInfoResolver(
                     .bind()
             }
 
-            AdditionalMessageInfo(provider, employee)
+            ResolvedMessageInfo(provider, employee)
         }
 }
 
@@ -71,18 +72,18 @@ private fun OutgoingDialogMessage.providerUuid(): Either<OutgoingMessageError, U
 
 class FakeAdditionalMessageInfoResolver : AdditionalMessageInfoResolver {
     private val additionalMessageInfoByMessageId =
-        mutableMapOf<Uuid, Either<OutgoingMessageError, AdditionalMessageInfo>>()
+        mutableMapOf<Uuid, Either<OutgoingMessageError, ResolvedMessageInfo>>()
 
     fun givenAdditionalMessageInfo(
         messageId: Uuid,
-        either: Either<OutgoingMessageError, AdditionalMessageInfo>
+        either: Either<OutgoingMessageError, ResolvedMessageInfo>
     ) {
         additionalMessageInfoByMessageId[messageId] = either
     }
 
     override suspend fun resolve(
         dialogMessage: OutgoingDialogMessage
-    ): Either<OutgoingMessageError, AdditionalMessageInfo> =
+    ): Either<OutgoingMessageError, ResolvedMessageInfo> =
         additionalMessageInfoByMessageId[dialogMessage.id]
             ?: Either.Left(
                 OutgoingMessageError.Conversion(

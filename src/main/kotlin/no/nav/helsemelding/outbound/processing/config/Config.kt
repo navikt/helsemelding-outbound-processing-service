@@ -19,7 +19,8 @@ data class Config(
     val server: Server,
     val azureAuth: AzureAuth,
     val httpClient: HttpClientConfig,
-    val payloadSigning: PayloadSigning
+    val payloadSigning: PayloadSigning,
+    val edi: Edi
 )
 
 data class Kafka(
@@ -108,6 +109,12 @@ data class ProviderRegistry(
 
 data class PayloadSigning(
     val scope: String
+)
+
+data class Edi(
+    val edi10SenderHerId: Int,
+    val edi20SenderHerId: Int,
+    val providerOfficeSystems: List<String> = emptyList()
 )
 
 data class ProviderHerIdOverride(

@@ -42,7 +42,7 @@ class HttpProviderRegistryClientSpec : StringSpec(
                 request.url.fullPath shouldBe "/api/v1/behandler/$providerId"
 
                 respond(
-                    content = externalProviderJson(providerId),
+                    content = externalProviderJson(providerId, extraField = ""","kontorSystem":"Webmed""""),
                     status = HttpStatusCode.OK,
                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                 )
@@ -66,6 +66,7 @@ class HttpProviderRegistryClientSpec : StringSpec(
             provider.office.postalCode shouldBe "0158"
             provider.office.city shouldBe "Oslo"
             provider.office.organisationNumber shouldBe organisationNumber("987654321")
+            provider.office.system shouldBe "Webmed"
         }
 
         "status OK should ignore invalid optional identifiers" {
@@ -88,6 +89,7 @@ class HttpProviderRegistryClientSpec : StringSpec(
             val provider = response.shouldBeRight()
             provider.nationalIdentityNumber shouldBe null
             provider.office.organisationNumber shouldBe null
+            provider.office.system shouldBe null
         }
 
         "status not OK should return HttpError" {

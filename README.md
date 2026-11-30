@@ -18,7 +18,9 @@ MessageProcessingService
     +-- valid JSON --> message-converter --> helsemelding.dialog.out.xml
 ```
 
-The XML topic is consumed by `helsemelding-outbound-message-service`, which forwards messages to the NHN Messages API.
+The XML topic is consumed by `helsemelding-outbound-message-service`, which routes messages via eMottak or the NHN Messages API based on the `ediVersion` header.
+
+Set `PROVIDER_OFFICE_SYSTEMS` to a comma-separated list of office systems that should use EDI 1.0 via eMottak, for example `Webmed`. Matching ignores case and surrounding whitespace. Messages with a missing, blank, or unlisted office system use EDI 2.0. The XML topic includes the `officeSystem` header when the provider registry supplies a non-blank value.
 
 Successfully converted XML messages are published with `OutgoingDialogMessage.id` as the Kafka key. Error messages are published without a Kafka key.
 

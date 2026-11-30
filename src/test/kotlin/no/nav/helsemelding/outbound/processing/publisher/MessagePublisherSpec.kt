@@ -17,6 +17,7 @@ import no.nav.helsemelding.jsonschema.core.model.ProcessingError
 import no.nav.helsemelding.outbound.processing.KafkaSpec
 import no.nav.helsemelding.outbound.processing.PublishError
 import no.nav.helsemelding.outbound.processing.config.Kafka
+import no.nav.helsemelding.outbound.processing.model.EdiVersion
 import no.nav.helsemelding.outbound.processing.model.ProcessedMessage
 import org.apache.kafka.clients.producer.RecordMetadata
 import org.apache.kafka.common.Metric
@@ -43,7 +44,9 @@ class MessagePublisherSpec : KafkaSpec(
                     ProcessedMessage(
                         key = key,
                         payload = xmlPayload,
-                        sourceSystem = sourceSystem
+                        sourceSystem = sourceSystem,
+                        ediVersion = EdiVersion.EDI_1_0,
+                        officeSystem = "Webmed"
                     )
                 )
                     .shouldBeRight()
@@ -57,6 +60,8 @@ class MessagePublisherSpec : KafkaSpec(
                         record.topic() shouldBe topics.dialogMessageOutXml
                         record.headers().headers("sourceSystem").map { it.value().decodeToString() } shouldBe
                             listOf(sourceSystem)
+                        record.headers().headers("ediVersion").map { it.value().decodeToString() } shouldBe listOf("EDI_1.0")
+                        record.headers().headers("officeSystem").map { it.value().decodeToString() } shouldBe listOf("Webmed")
 
                         cancelAndIgnoreRemainingEvents()
                     }
@@ -83,6 +88,8 @@ class MessagePublisherSpec : KafkaSpec(
                     record.key() shouldBe null
                     record.topic() shouldBe topics.errorMessage
                     record.headers().lastHeader("sourceSystem") shouldBe null
+                    record.headers().lastHeader("ediVersion") shouldBe null
+                    record.headers().lastHeader("officeSystem") shouldBe null
                     payload shouldBe errorMessage
 
                     cancelAndIgnoreRemainingEvents()
@@ -100,7 +107,8 @@ class MessagePublisherSpec : KafkaSpec(
             val processedMessage = ProcessedMessage(
                 key = Uuid.random().toString(),
                 payload = "<xml />",
-                sourceSystem = "test-system"
+                sourceSystem = "test-system",
+                ediVersion = EdiVersion.EDI_2_0
             )
 
             val error = publisher.publish(processedMessage).shouldBeLeft()

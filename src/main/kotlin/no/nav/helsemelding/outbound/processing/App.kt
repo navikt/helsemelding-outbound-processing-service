@@ -66,7 +66,10 @@ private fun messageProcessingService(
             kafkaPublisher = deps.kafkaPublisher
         ),
         messageValidator = MessageValidator(),
-        outgoingMessageConverter = MsgHeadOutgoingMessageConverter(additionalMessageInfoResolver),
+        outgoingMessageConverter = MsgHeadOutgoingMessageConverter(
+            additionalMessageInfoResolver = additionalMessageInfoResolver,
+            edi = config.edi
+        ),
         payloadSigningClient = deps.payloadSigningClient
     )
 }
