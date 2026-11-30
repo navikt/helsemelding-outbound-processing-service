@@ -16,6 +16,7 @@ import no.nav.helsemelding.jsonschema.core.model.ProcessingError
 import no.nav.helsemelding.messageconverter.error.ConversionError
 import no.nav.helsemelding.messageconverter.json.OutgoingDialogMessageSerializer
 import no.nav.helsemelding.outbound.processing.PublishError
+import no.nav.helsemelding.outbound.processing.conversion.ConvertedMessage
 import no.nav.helsemelding.outbound.processing.conversion.OutgoingMessageConverter
 import no.nav.helsemelding.outbound.processing.conversion.OutgoingMessageError
 import no.nav.helsemelding.outbound.processing.model.ProcessedMessage
@@ -96,20 +97,15 @@ class MessageProcessingService(
 
     private suspend fun ReceivedMessage.convertToXml(): Either<PublishError, RecordMetadata> =
         when (val result = outgoingMessageConverter.outgoingDialogMessageJsonToXml(payload)) {
-            is Left ->
-                messagePublisher.publish(
-                    toErrorMessage(
-                        listOf(
-                            result.value.toProcessingError()
-                        )
-                    )
-                )
-
+            is Left -> publishConversionError(result.value)
             is Right -> sign(result.value)
         }
 
-    private suspend fun ReceivedMessage.sign(xml: String): Either<PublishError, RecordMetadata> =
-        when (val result = payloadSigningClient.signPayload(PayloadRequest(OUT, xml.encodeToByteArray()))) {
+    private suspend fun ReceivedMessage.publishConversionError(error: OutgoingMessageError): Either<PublishError, RecordMetadata> =
+        messagePublisher.publish(toErrorMessage(listOf(error.toProcessingError())))
+
+    private suspend fun ReceivedMessage.sign(convertedMessage: ConvertedMessage): Either<PublishError, RecordMetadata> =
+        when (val result = payloadSigningClient.signPayload(PayloadRequest(OUT, convertedMessage.xml.encodeToByteArray()))) {
             is Left ->
                 messagePublisher.publish(
                     toErrorMessage(
@@ -121,7 +117,7 @@ class MessageProcessingService(
 
             is Right -> {
                 val signedMessage = result.value.bytes.decodeToString()
-                messagePublisher.publish(toProcessedMessage(signedMessage))
+                messagePublisher.publish(toProcessedMessage(signedMessage, convertedMessage))
             }
         }
 }
@@ -132,11 +128,13 @@ private fun ReceivedMessage.logReceived() {
     }
 }
 
-private fun ReceivedMessage.toProcessedMessage(xmlPayload: String): ProcessedMessage =
+private fun ReceivedMessage.toProcessedMessage(xmlPayload: String, convertedMessage: ConvertedMessage): ProcessedMessage =
     ProcessedMessage(
         key = messageId.toString(),
         payload = xmlPayload,
-        sourceSystem = sourceSystem!!
+        sourceSystem = sourceSystem!!,
+        ediVersion = convertedMessage.ediVersion,
+        officeSystem = convertedMessage.officeSystem
     )
 
 private fun ReceivedMessage.toErrorMessage(errors: List<ProcessingError>): ErrorMessage =

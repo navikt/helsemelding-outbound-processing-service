@@ -15,10 +15,12 @@ import no.nav.helsemelding.jsonschema.core.validation.SchemaValidator
 import no.nav.helsemelding.messageconverter.json.OutgoingDialogMessageSerializer
 import no.nav.helsemelding.outbound.processing.PublishError
 import no.nav.helsemelding.outbound.processing.client.pdl.model.GraphQlError
+import no.nav.helsemelding.outbound.processing.conversion.ConvertedMessage
 import no.nav.helsemelding.outbound.processing.conversion.FakeOutgoingMessageConverter
 import no.nav.helsemelding.outbound.processing.conversion.OutgoingMessageConverter
 import no.nav.helsemelding.outbound.processing.conversion.OutgoingMessageError
 import no.nav.helsemelding.outbound.processing.conversion.outgoingDialogMessage
+import no.nav.helsemelding.outbound.processing.model.EdiVersion
 import no.nav.helsemelding.outbound.processing.model.ProcessedMessage
 import no.nav.helsemelding.outbound.processing.model.ReceivedMessage
 import no.nav.helsemelding.outbound.processing.publisher.FakeMessagePublisher
@@ -86,7 +88,9 @@ class MessageProcessingServiceSpec : StringSpec(
             val publisher = FakeMessagePublisher()
             val unsignedXml = "<xml>Unsigned message</xml>"
             val signedXml = "<xml>Signed message</xml>"
-            val converter = FakeOutgoingMessageConverter(Either.Right(unsignedXml))
+            val converter = FakeOutgoingMessageConverter(
+                Either.Right(ConvertedMessage(unsignedXml, EdiVersion.EDI_1_0, officeSystem = "Webmed"))
+            )
             val payloadSigningClient = FakePayloadSigningClient(
                 result = { Either.Right(PayloadResponse(signedXml.encodeToByteArray())) }
             )
@@ -104,7 +108,9 @@ class MessageProcessingServiceSpec : StringSpec(
             publisher.processedMessages.single() shouldBe ProcessedMessage(
                 key = dialogMessage.id.toString(),
                 payload = signedXml,
-                sourceSystem = "test-system"
+                sourceSystem = "test-system",
+                ediVersion = EdiVersion.EDI_1_0,
+                officeSystem = "Webmed"
             )
             payloadSigningClient.requests.single().direction shouldBe Direction.OUT
             payloadSigningClient.requests.single().bytes.decodeToString() shouldBe unsignedXml
@@ -122,7 +128,7 @@ class MessageProcessingServiceSpec : StringSpec(
             )
             val receiver = FakeMessageReceiver(message)
             val publisher = FakeMessagePublisher()
-            val converter = FakeOutgoingMessageConverter(Either.Right("<xml />"))
+            val converter = FakeOutgoingMessageConverter()
             val signingError = MessageSigningError(
                 code = 500,
                 message = "Payload signing failed"
@@ -258,7 +264,7 @@ class MessageProcessingServiceSpec : StringSpec(
             val publisher = FakeMessagePublisher(
                 publishProcessedMessageResult = Either.Left(publishError)
             )
-            val converter = FakeOutgoingMessageConverter(Either.Right("<xml />"))
+            val converter = FakeOutgoingMessageConverter()
 
             val service = messageProcessingService(
                 receiver = receiver,
@@ -273,7 +279,8 @@ class MessageProcessingServiceSpec : StringSpec(
                 ProcessedMessage(
                     key = dialogMessage.id.toString(),
                     payload = "<xml />",
-                    sourceSystem = message.sourceSystem!!
+                    sourceSystem = message.sourceSystem!!,
+                    ediVersion = EdiVersion.EDI_2_0
                 )
             )
             publisher.errorMessages shouldBe emptyList()

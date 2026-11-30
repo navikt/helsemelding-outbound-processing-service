@@ -41,9 +41,13 @@ class OutboundMessagePublisher(
             topic = topics.dialogMessageOutXml,
             key = processedMessage.key,
             payload = processedMessage.payload,
-            headers = listOf(
-                RecordHeader("sourceSystem", processedMessage.sourceSystem.encodeToByteArray())
-            )
+            headers = buildList {
+                add(RecordHeader("sourceSystem", processedMessage.sourceSystem.encodeToByteArray()))
+                add(RecordHeader("ediVersion", processedMessage.ediVersion.value.encodeToByteArray()))
+                processedMessage.officeSystem?.let {
+                    add(RecordHeader("officeSystem", it.encodeToByteArray()))
+                }
+            }
         )
 
     private suspend fun publish(

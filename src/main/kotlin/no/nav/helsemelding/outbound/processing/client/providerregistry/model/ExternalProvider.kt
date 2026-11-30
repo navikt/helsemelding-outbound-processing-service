@@ -26,6 +26,7 @@ data class ExternalProvider(
     val orgnummer: String? = null,
     val kontor: String? = null,
     val kontorHerId: Int? = null,
+    val kontorSystem: String? = null,
     val adresse: String? = null,
     val postnummer: String? = null,
     val poststed: String? = null,
@@ -51,7 +52,7 @@ fun ExternalProvider.toProvider(): Provider =
             organisationNumber = orgnummer?.let(::parseOrganisationNumber),
             dialogMessageEnabled = true,
             dialogMessageEnabledLocked = false,
-            system = null,
+            system = kontorSystem,
             receivedAt = OffsetDateTime.now()
         ),
         category = kategori,
