@@ -73,6 +73,5 @@ spec:
   env:
     - name: PROVIDER_HER_ID
       value: "8142520"
-    # Enable EDI 1.0 for the listed office systems.
-    # - name: PROVIDER_OFFICE_SYSTEMS
-    #   value: "<comma-separated office systems>"
+    - name: PROVIDER_OFFICE_SYSTEMS
+      value: "PasientSky"
