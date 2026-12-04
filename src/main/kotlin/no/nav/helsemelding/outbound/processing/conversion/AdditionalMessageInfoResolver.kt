@@ -36,18 +36,25 @@ class HttpAdditionalMessageInfoResolver(
             val patientIdent = withError(OutgoingMessageError::Conversion) {
                 Personident(dialogMessage.patientIdent).bind()
             }
-            val employee = withError(OutgoingMessageError::Client) {
-                pdlClient.getPersonName(patientIdent)
-                    .map {
-                        Employee(
-                            personident = patientIdent,
-                            firstName = it.firstName,
-                            middleName = it.middleName,
-                            lastName = it.lastName
-                        )
-                    }
-                    .bind()
-            }
+//            val employee = withError(OutgoingMessageError::Client) {
+//                pdlClient.getPersonName(patientIdent)
+//                    .map {
+//                        Employee(
+//                            personident = patientIdent,
+//                            firstName = it.firstName,
+//                            middleName = it.middleName,
+//                            lastName = it.lastName
+//                        )
+//                    }
+//                    .bind()
+//            }
+
+            // Pridok test patient
+            val employee = Employee(
+                personident = patientIdent,
+                firstName = "Blaut",
+                lastName = "Politibil"
+            )
 
             ResolvedMessageInfo(provider, employee)
         }
